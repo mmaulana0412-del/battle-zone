@@ -1,0 +1,11 @@
+{
+  "name": "BATTLE ZONE",
+  "short_name": "BATTLE ZONE",
+  "description": "Online Survival Arena",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07111e",
+  "theme_color": "#08111f",
+  "orientation": "landscape",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#08111f"><meta name="description" content="BATTLE ZONE - Multiplayer Survival Arena">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+  <title>BATTLE ZONE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111e;color:#fff;font-family:Inter,Arial}
+  #game{position:fixed;inset:0}canvas{display:block}
+  .panel{background:linear-gradient(145deg,rgba(13,28,46,.96),rgba(6,14,26,.94));border:1px solid #24415d;border-radius:18px;box-shadow:0 20px 70px #0009}
+  #menu{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 35%,#16365399,#06101deF 70%);z-index:5}
+  .menu-card{width:min(440px,100%);padding:28px}
+  .logo{font:900 clamp(34px,9vw,58px) Orbitron;letter-spacing:2px;line-height:1;color:#fff;text-shadow:0 0 22px #00b7ff77}
+  .logo span{color:#21c7ff}.tag{color:#8eabc4;letter-spacing:4px;font-size:10px;margin:10px 0 24px}
+  label{display:block;color:#9db5cb;font-size:12px;margin:14px 0 6px}
+  input{width:100%;background:#081727;border:1px solid #294762;border-radius:10px;padding:13px;color:#fff;font-size:16px;outline:none}
+  button{border:0;border-radius:10px;padding:14px 18px;font-weight:900;letter-spacing:1px;cursor:pointer}
+  #play{width:100%;margin-top:18px;background:linear-gradient(90deg,#00a8e8,#20d5c5);color:#03121d;font-size:15px}
+  .hint{font-size:11px;line-height:1.6;color:#7793aa;margin-top:16px}
+  #hud{position:fixed;inset:0;pointer-events:none;display:none}
+  .topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px}
+  .chip{background:#071827cc;border:1px solid #2b526c;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800}
+  #hpwrap{position:absolute;left:14px;bottom:22px;width:170px;background:#071827dd;border:1px solid #2b526c;border-radius:10px;padding:9px}
+  #hpbar{height:8px;background:#20384a;border-radius:8px;overflow:hidden;margin-top:6px}#hpfill{height:100%;width:100%;background:#35e59c}
+  #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;color:#fff9}
+  #controls{position:absolute;inset:0;display:none;pointer-events:none}
+  #stick{position:absolute;left:25px;bottom:42px;width:120px;height:120px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff44;pointer-events:auto;touch-action:none}
+  #knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#2acbffbb;left:34px;top:34px}
+  #fire{position:absolute;right:28px;bottom:50px;width:76px;height:76px;border-radius:50%;background:#ff5b48dd;color:white;border:3px solid #ffffff88;pointer-events:auto;touch-action:none}
+  #hintgame{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:10px;color:#d3e6f4;background:#071827aa;padding:7px 10px;border-radius:8px;white-space:nowrap}
+  #notice{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#071827dd;padding:9px 14px;border-radius:9px;font-size:12px;display:none}
+  @media(min-width:800px){#controls{display:none!important}}
+  </style>
+</head>
+<body>
+<div id="game"></div>
+<div id="menu"><div class="menu-card panel">
+  <div class="logo">BATTLE <span>ZONE</span></div><div class="tag">ONLINE SURVIVAL ARENA</div>
+  <label>NICKNAME</label><input id="nick" maxlength="16" value="Player" placeholder="Nama pemain">
+  <label>KODE ROOM</label><input id="room" maxlength="16" value="ARENA-01" placeholder="ARENA-01">
+  <button id="play">MASUK ARENA →</button>
+  <div class="hint">Maksimal 20 pemain per room. Gunakan kode room yang sama untuk bermain bersama teman. Ini adalah prototype multiplayer: gerakan pemain tersinkron, sistem tembak masih berupa tag arcade sederhana.</div>
+</div></div>
+<div id="hud"><div class="topbar"><div class="chip">BATTLE ZONE</div><div class="chip" id="roomlabel">ROOM: ARENA-01</div><div class="chip" id="count">PEMAIN: 1/20</div></div><div id="cross">+</div><div id="notice"></div><div id="hpwrap">HP <b id="hptext">100</b><div id="hpbar"><div id="hpfill"></div></div></div><div id="hintgame">WASD / tombol arah untuk bergerak • klik / FIRE untuk tag musuh</div></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button id="fire">FIRE</button></div>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9dc);scene.fog=new THREE.Fog(0x91c9dc,45,110);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdaf4ff,0x426044,2));const sun=new THREE.DirectionalLight(0xfff2d2,2.3);sun.position.set(-25,45,20);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0x477c48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(120,30,0x315e46,0x527e51);grid.position.y=.02;scene.add(grid);
+function tree(x,z,s=1){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.25*s,1.7*s,7),new THREE.MeshStandardMaterial({color:0x76502e}));trunk.position.y=.85*s;g.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*s,2.8*s,7),new THREE.MeshStandardMaterial({color:0x1f663e}));crown.position.y=2.7*s;g.add(crown);g.position.set(x,0,z);scene.add(g)}
+for(let i=0;i<55;i++){let x=(Math.random()-.5)*105,z=(Math.random()-.5)*105;if(Math.abs(x)+Math.abs(z)>18)tree(x,z,.7+Math.random()*.7)}
+function crate(x,z){const m=new THREE.Mesh(new THREE.BoxGeometry(2,1.5,2),new THREE.MeshStandardMaterial({color:0x967044}));m.position.set(x,.75,z);m.castShadow=true;scene.add(m)}
+[[-7,-4],[8,7],[12,-9],[-14,10],[2,15]].forEach(p=>crate(...p));
+const zone=new THREE.Mesh(new THREE.TorusGeometry(42,.18,8,100),new THREE.MeshBasicMaterial({color:0x31d8ff}));zone.rotation.x=Math.PI/2;zone.position.y=.15;scene.add(zone);
+const players=new Map();let myId=null,myMesh=null,socket=null,joined=false,hp=100;
+function makePlayer(color=0x18bfff){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),new THREE.MeshStandardMaterial({color,roughness:.55}));body.position.y=1;body.castShadow=true;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),new THREE.MeshStandardMaterial({color:0xffc99a}));head.position.y=1.75;group.add(head);const gun=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.9),new THREE.MeshStandardMaterial({color:0x202a34,metalness:.6}));gun.position.set(.38,1.1,-.35);group.add(gun);return group}
+function addPlayer(p){if(players.has(p.id))return;const mesh=makePlayer(p.id===myId?0x22d6ff:0xff654f);mesh.position.set(p.x,0,p.z);scene.add(mesh);players.set(p.id,{mesh,data:p})}
+function updateCount(n){document.querySelector('#count').textContent=`PEMAIN: ${n}/20`}
+function notice(t){const e=document.querySelector('#notice');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2300)}
+document.querySelector('#play').onclick=()=>{if(joined)return;socket=io();socket.on('connect',()=>socket.emit('joinGame',{name:document.querySelector('#nick').value||'Player',roomId:document.querySelector('#room').value||'ARENA-01'}));socket.on('joinError',m=>{alert(m);socket.disconnect();socket=null});socket.on('joined',d=>{joined=true;myId=d.id;d.players.forEach(addPlayer);myMesh=players.get(myId).mesh;document.querySelector('#menu').style.display='none';document.querySelector('#hud').style.display='block';document.querySelector('#controls').style.display='block';document.querySelector('#roomlabel').textContent='ROOM: '+d.roomId;updateCount(d.players.length);notice('Kamu masuk arena!')});socket.on('playerJoined',p=>{addPlayer(p);notice(p.name+' bergabung')});socket.on('playerMoved',p=>{const q=players.get(p.id);if(q&&p.id!==myId){q.data=p;q.mesh.position.set(p.x,0,p.z);q.mesh.rotation.y=p.rot}});socket.on('playerLeft',id=>{const q=players.get(id);if(q){scene.remove(q.mesh);players.delete(id)}});socket.on('roomCount',updateCount);socket.on('playerHealth',d=>{const q=players.get(d.id);if(q){q.data.hp=d.hp;q.data.alive=d.alive;q.mesh.visible=d.alive}if(d.id===myId){hp=d.hp;document.querySelector('#hptext').textContent=hp;document.querySelector('#hpfill').style.width=hp+'%';if(!d.alive)notice('Kamu tereliminasi!')}});socket.on('matchWinner',p=>notice('🏆 '+p.name+' MENANG!'))};
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let stick={x:0,y:0},drag=false;const st=document.querySelector('#stick'),kn=document.querySelector('#knob');
+st.addEventListener('pointerdown',e=>{drag=true;st.setPointerCapture(e.pointerId);moveStick(e)});st.addEventListener('pointermove',e=>{if(drag)moveStick(e)});function moveStick(e){const r=st.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(34,len);stick={x:dx/len*k/34,y:dy/len*k/34};kn.style.left=(34+stick.x*34)+'px';kn.style.top=(34+stick.y*34)+'px'}function endStick(){drag=false;stick={x:0,y:0};kn.style.left='34px';kn.style.top='34px'}st.addEventListener('pointerup',endStick);st.addEventListener('pointercancel',endStick);
+function fire(){if(!joined||!myMesh)return;let best=null,dist=9;for(const [id,p] of players){if(id===myId||!p.data.alive)continue;const d=myMesh.position.distanceTo(p.mesh.position);if(d<dist){dist=d;best=id}}if(best)socket.emit('tagHit',best);else notice('Tidak ada musuh dalam jangkauan')}
+document.querySelector('#fire').addEventListener('pointerdown',fire);addEventListener('pointerdown',e=>{if(e.target===renderer.domElement&&innerWidth>800)fire()});
+let lastSend=0;const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(joined&&myMesh&&hp>0){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y;const len=Math.hypot(x,z);if(len>1){x/=len;z/=len}if(len>.05){myMesh.position.x+=x*8*dt;myMesh.position.z+=z*8*dt;myMesh.rotation.y=Math.atan2(x,z);myMesh.position.x=THREE.MathUtils.clamp(myMesh.position.x,-48,48);myMesh.position.z=THREE.MathUtils.clamp(myMesh.position.z,-48,48)}const target=new THREE.Vector3(myMesh.position.x,5.5,myMesh.position.z+9);camera.position.lerp(target,.09);camera.lookAt(myMesh.position.x,1,myMesh.position.z);if(performance.now()-lastSend>70){socket.emit('move',{x:myMesh.position.x,z:myMesh.position.z,rot:myMesh.rotation.y});lastSend=performance.now()}}else{camera.position.set(0,18,25);camera.lookAt(0,0,0)}renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));
+</script>
+</body></html>
